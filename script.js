@@ -129,15 +129,11 @@ async function init() {
 	Ship.traverse((child) => {
 		if (child.isMesh) {
 			child.castShadow = child.receiveShadow = true;
-			if (child.material.map) {
-				child.material.map.encoding = THREE.sRGBEncoding;
-				child.material.map.needsUpdate = true;
-			}
 		}
 	});
 	scene.add(Ship);
 
-	// Fish school
+	// Fishes
 	const gltf2 = await gltfLoader.loadAsync("assets/fish.glb");
 	const fishTemplate = gltf2.scene;
 	const fishGroup = new THREE.Group();
@@ -145,11 +141,7 @@ async function init() {
 	const processFish = (mesh) => {
 		mesh.traverse((child) => {
 			if (child.isMesh) {
-				child.castShadow = true;
-				if (child.material.map) {
-					child.material.map.encoding = THREE.sRGBEncoding;
-					child.material.map.needsUpdate = true;
-				}
+				child.castShadow = child.receiveShadow = true;
 			}
 		});
 		return mesh;
@@ -161,22 +153,15 @@ async function init() {
 		instance.scale.setScalar(THREE.MathUtils.randFloat(6, 11));
 		instance.position.set(
 			THREE.MathUtils.randFloatSpread(75),
-			THREE.MathUtils.randFloat(-8, -4),
+			THREE.MathUtils.randFloat(-9, -4),
 			THREE.MathUtils.randFloatSpread(75)
 		);
 		instance.rotation.y = THREE.MathUtils.randFloat(-Math.PI, Math.PI);
 		return instance;
 	};
 
-	// base fish near island
-	const mainFish = processFish(fishTemplate.clone(true));
-	mainFish.position.set(-15, -5, 10);
-	mainFish.scale.set(10.0, 10.0, 10.0);
-	mainFish.rotation.set(0, -Math.PI / 2, 0);
-	fishGroup.add(mainFish);
-
-	const extraFishCount = 15;
-	for (let i = 0; i < extraFishCount; i++) {
+	const fishCount = 15;
+	for (let i = 0; i < fishCount; i++) {
 		fishGroup.add(createFishInstance());
 	}
 
@@ -190,13 +175,6 @@ async function init() {
 	renderer.shadowMap.enabled = true;
 	document.body.appendChild(renderer.domElement);
 
-	renderTarget = new THREE.WebGLRenderTarget(window.innerWidth * renderer.getPixelRatio(), window.innerHeight * renderer.getPixelRatio());
-	renderTarget.texture.minFilter = THREE.NearestFilter;
-	renderTarget.texture.magFilter = THREE.NearestFilter;
-	renderTarget.texture.generateMipmaps = false;
-	renderTarget.stencilBuffer = false;
-	water.material.uniforms.tDepth.value = renderTarget.texture;
-
 	controls = new OrbitControls(camera, renderer.domElement);
 	controls.maxPolarAngle = Infinity;
 
@@ -207,22 +185,10 @@ function onWindowResize() {
 	camera.aspect = window.innerWidth / window.innerHeight;
 	camera.updateProjectionMatrix();
 	renderer.setSize(window.innerWidth, window.innerHeight);
-
-	const pixelRatio = renderer.getPixelRatio();
-	renderTarget.setSize(window.innerWidth * pixelRatio, window.innerHeight * pixelRatio);
-	water.material.uniforms.resolution.value.set(window.innerWidth * pixelRatio, window.innerHeight * pixelRatio);
 }
 
 
 function animate() {
-	water.visible = false; // para ignorar a profundidade da água no cálculo inicial
-	scene.overrideMaterial = depthMaterial;
-	renderer.setRenderTarget(renderTarget);
-	renderer.render(scene, camera);
-	renderer.setRenderTarget(null);
-	scene.overrideMaterial = null;
-	water.visible = true;
-
 	var time = clock.getElapsedTime();
 	water.material.uniforms.time.value = time;
 

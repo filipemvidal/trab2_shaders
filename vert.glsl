@@ -80,9 +80,9 @@ void main()
 	#include <shadowmap_vertex>
 	#include <fog_vertex>
 
-	vUv = uv;
-	fragPos = vec3(modelViewMatrix * vec4(position, 1.0));
-	viewDir = normalize(-(viewMatrix * modelMatrix * vec4(position, 1.0)).xyz);
+	// vUv = uv;
+	// fragPos = vec3(modelViewMatrix * vec4(position, 1.0));
+	// viewDir = normalize(-(viewMatrix * modelMatrix * vec4(position, 1.0)).xyz);
 
 	gl_PointSize = u_pointsize;
 
