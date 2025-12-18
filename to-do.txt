@@ -1,0 +1,12 @@
+- Objetos 3D
+    * Uma extensão de água considerável (que alcance visualmente o horizonte);
+    * Um fundo visível abaixo da superfície da água com ao menos uma ilha 
+    acima da superfície;
+    * Um ou mais elementos acima da superfície da água (i.e. um navio);
+    * Um ou mais elementos abaixo da superfície da água (i.e. peixes).
+
+- Shader
+    * Ondas;
+    - Refração;
+    * Espuma (na interseção entre a superfície da água e outros objetos);
+    - Cáustica (fisicamente correta, não o truque da textura).
