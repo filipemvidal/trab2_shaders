@@ -9,9 +9,10 @@
 
 attribute vec4 tangent;
 
-varying vec3 fragPos;
-varying vec3 viewDir;
+// varying vec3 fragPos;
+// varying vec3 viewDir;
 varying vec2 vUv;
+varying vec3 vWorldPos;
 
 // #define PI 3.14159265359
 
@@ -60,6 +61,13 @@ mat2 rotate2d(float angle){
               sin(angle),cos(angle));
 }
 
+float waveHeight(in vec2 p) {
+    float h = 0.0;
+    h += noise(p * u_noise_freq_1 + time * u_spd_modifier_1) * u_noise_amp_1;
+    h += noise(rotate2d(PI / 4.0) * p.yx * u_noise_freq_2 - time * u_spd_modifier_2 * 0.6) * u_noise_amp_2;
+    return h;
+}
+
 void main()
 {
 	#include <uv_vertex>
@@ -71,28 +79,40 @@ void main()
 	#include <skinnormal_vertex>
 	#include <defaultnormal_vertex>
 	#include <normal_vertex>
-	#include <begin_vertex>
-	#include <morphtarget_vertex>
-	#include <skinning_vertex>
-	#include <displacementmap_vertex>
-	#include <project_vertex>
-	#include <worldpos_vertex>
-	#include <shadowmap_vertex>
-	#include <fog_vertex>
+    #include <begin_vertex>
+    #include <morphtarget_vertex>
+    #include <skinning_vertex>
+    #include <displacementmap_vertex>
 
-	// vUv = uv;
+	vUv = uv;
 	// fragPos = vec3(modelViewMatrix * vec4(position, 1.0));
 	// viewDir = normalize(-(viewMatrix * modelMatrix * vec4(position, 1.0)).xyz);
 
 	gl_PointSize = u_pointsize;
+    vec3 displacedPosition = position;
+    displacedPosition.z = waveHeight(displacedPosition.xy);
 
-    vec3 pos = position;
-    // pos.xy is the original 2D dimension of the plane coordinates
-    pos.z += noise(pos.xy * u_noise_freq_1 + time * u_spd_modifier_1) * u_noise_amp_1;
-    // add noise layering
-    // minus u_time makes the second layer of wave goes the other direction
-    pos.z += noise(rotate2d(PI / 4.) * pos.yx * u_noise_freq_2 - time * u_spd_modifier_2 * 0.6) * u_noise_amp_2;
+    // Displace built-in transformed position along Z using the wave height
+    transformed.z = waveHeight(transformed.xy);
 
-    vec4 mvm = modelViewMatrix * vec4(pos, 1.0);
-    gl_Position = projectionMatrix * mvm;
+    // Recompute object-space normal via finite differences on the height field
+    const float normalEps = 0.05; // small offset in plane space
+    float h0 = waveHeight(position.xy);
+    float hx = waveHeight(position.xy + vec2(normalEps, 0.0));
+    float hy = waveHeight(position.xy + vec2(0.0, normalEps));
+    vec3 p0 = vec3(position.x, position.y, h0);
+    vec3 px = vec3(position.x + normalEps, position.y, hx);
+    vec3 py = vec3(position.x, position.y + normalEps, hy);
+    vec3 v1 = px - p0;
+    vec3 v2 = py - p0;
+    objectNormal = normalize(cross(v1, v2));
+    vNormal = normalize(normalMatrix * objectNormal);
+
+    vec4 worldPos = modelMatrix * vec4(transformed, 1.0);
+    vWorldPos = worldPos.xyz;
+
+	#include <project_vertex>
+	#include <worldpos_vertex>
+	#include <shadowmap_vertex>
+	#include <fog_vertex>
 }
